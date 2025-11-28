@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Game đoán số 1-100</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: radial-gradient(1200px 800px at 10% 10%, #111827, #0b1229 40%, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+    }
+    .container {
+      width: 95%;
+      max-width: 560px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+    h1 { margin: 0 0 16px; font-size: 24px; }
+    .game { display: grid; gap: 12px; }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+    }
+    input[type="number"] {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: #0b1229;
+      color: var(--text);
+    }
+    input::placeholder { color: var(--muted); }
+    button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: #1f2937;
+      color: var(--text);
+      cursor: pointer;
+    }
+    button.secondary { background: #0b1229; color: var(--muted); }
+    .message { min-height: 24px; }
+    .attempts { color: var(--muted); }
+    /* Confetti */
+    .confetti-container {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 9999;
+      display: none;
+    }
+    .confetti {
+      position: absolute;
+      width: 10px; height: 14px;
+      opacity: 0.9;
+      animation: fall 1800ms ease-in forwards, spin 1200ms linear infinite;
+    }
+    .c1 { background: #f59e0b; }
+    .c2 { background: #ef4444; }
+    .c3 { background: #10b981; }
+    .c4 { background: #3b82f6; }
+    .c5 { background: #a855f7; }
+    .c6 { background: #f43f5e; }
+    @keyframes fall {
+      to { transform: translateY(110vh) rotate(360deg); opacity: 0.95; }
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      50% { transform: rotate(180deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @media (max-width: 480px) {
+      .controls { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Đoán số từ 1–100</h1>
+    <div class="game">
+      <div class="controls">
+        <input id="guessInput" type="number" min="1" max="100" placeholder="Nhập số 1–100"/>
+        <button id="guessBtn">Đoán</button>
+        <button id="resetBtn" class="secondary">Chơi lại</button>
+      </div>
+      <p id="message" class="message">Hãy nhập số và bấm "Đoán".</p>
+      <p id="attempts" class="attempts">Số lần thử: 0</p>
+    </div>
+  </main>
+  <div id="confetti" class="confetti-container"></div>
+  <script>
+    let secretNumber = generateSecret();
+    let attempts = 0;
+    const input = document.getElementById('guessInput');
+    const guessBtn = document.getElementById('guessBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const message = document.getElementById('message');
+    const attemptsText = document.getElementById('attempts');
+    const confettiLayer = document.getElementById('confetti');
+
+    guessBtn.addEventListener('click', onGuess);
+    resetBtn.addEventListener('click', resetGame);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') onGuess(); });
+
+    function onGuess() {
+      const raw = input.value.trim();
+      const num = Number(raw);
+      if (!raw) return setMessage('Vui lòng nhập số 1–100','warn');
+      if (!Number.isFinite(num)) return setMessage('Giá trị không hợp lệ','warn');
+      if (!Number.isInteger(num)) return setMessage('Hãy nhập số nguyên','warn');
+      if (num < 1 || num > 100) return setMessage('Số phải trong khoảng 1–100','warn');
+      attempts++;
+      attemptsText.textContent = `Số lần thử: ${attempts}`;
+      if (num === secretNumber) {
+        setMessage(`Chính xác! Số bí mật là ${secretNumber}`,'ok');
+        winCelebrate();
+        input.disabled = true; guessBtn.disabled = true;
+      } else if (num > secretNumber) {
+        setMessage('Quá cao. Thử số nhỏ hơn.','hint');
+      } else {
+        setMessage('Quá thấp. Thử số lớn hơn.','hint');
+      }
+      input.select();
+    }
+    function resetGame() {
+      secretNumber = generateSecret();
+      attempts = 0;
+      attemptsText.textContent = 'Số lần thử: 0';
+      setMessage('Bắt đầu lại! Nhập số và đoán.','neutral');
+      input.disabled = false; guessBtn.disabled = false;
+      input.value = ''; input.focus();
+      clearConfetti();
+    }
+    function setMessage(text,type='neutral'){
+      message.textContent=text;
+      if(type==='ok') message.style.color='#22c55e';
+      else if(type==='warn') message.style.color='#ef4444';
+      else if(type==='hint') message.style.color='#3b82f6';
+      else message.style.color='#e5e7eb';
+    }
+    function winCelebrate(){ confettiLayer.style.display='block'; spawnConfetti(80); }
+    function clearConfetti(){ confettiLayer.style.display='none'; confettiLayer.innerHTML=''; }
+    function spawnConfetti(count){
+      const colors=['c1','c2','c3','c4','c5','c6'];
+      const width=window.innerWidth;
+      for(let i=0;i<count;i++){
+        const piece=document.createElement('div');
+        piece.className=`confetti ${colors[i%colors.length]}`;
+        piece.style.left=`${Math.random()*width}px`;
+        piece.style.animationDelay=`${Math.random()*0.9}s`;
+        const duration=1.4+Math.random()*0.9;
+        piece.style.animationDuration=`${duration}s, ${duration*0.7}s`;
+        piece.style.width=`${8+Math.random()*6}px`;
+        piece.style.height=`${12+Math.random()*8}px`;
+        confettiLayer.appendChild(piece);
+      }
+      setTimeout(clearConfetti,2500);
+    }
+    function generateSecret(){ return Math.floor(Math.random()*100)+1; }
+  </script>
+</body>
+</html>

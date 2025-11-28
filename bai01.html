@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TODO MATRIX</title>
+  <style>
+    body {
+        background-color: bisque;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .info {
+      flex: 1;
+      min-width: 250px;
+      padding: 20px;
+      text-align: center;
+      border-right: 1px solid #ccc;
+    }
+    .info img {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    .task-board {
+      flex: 3;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 10px;
+      padding: 20px;
+    }
+    .quadrant {
+        background-color: rgb(246, 224, 199);
+      border: 2px solid #785c5c;
+      padding: 10px;
+      min-height: 150px;
+    }
+    .quadrant h3 {
+      margin-top: 0;
+      font-size: 16px;
+      text-align: center;
+    }
+    .task {
+      margin: 5px 0;
+      font-size: 14px;
+    }
+    .form {
+      margin: 20px;
+      text-align: center;
+    }
+    input, select, button {
+      margin: 5px;
+      padding: 5px;
+    }
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container {
+        flex-direction: column;
+      }
+      .info {
+        border-right: none;
+        border-bottom: 1px solid #ccc;
+      }
+      .task-board {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Cột trái -->
+    <div class="info">
+      <img src="images/avatar.jpg" alt="Avatar">
+      <h2 id="studentName">Thạch Bảo Anh</h2>
+      <p id="studentId">MSSV: 231A010923</p>
+    </div>
+
+    <!-- Cột phải -->
+    <div class="task-board">
+      <div class="quadrant" id="q1">
+        <h3>Quan trọng & Khẩn cấp (1)</h3>
+      </div>
+      <div class="quadrant" id="q2">
+        <h3>Quan trọng - Không khẩn cấp (2)</h3>
+      </div>
+      <div class="quadrant" id="q3">
+        <h3>Không quan trọng - Khẩn cấp (3)</h3>
+      </div>
+      <div class="quadrant" id="q4">
+        <h3>Không quan trọng - Không khẩn cấp (4)</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form nhập công việc -->
+  <div class="form">
+    <input type="text" id="taskName" placeholder="Tên công việc">
+    <select id="priority">
+      <option value="1">1 - Quan trọng & Khẩn cấp</option>
+      <option value="2">2 - Quan trọng - Không khẩn cấp</option>
+      <option value="3">3 - Không quan trọng - Khẩn cấp</option>
+      <option value="4">4 - Không quan trọng - Không khẩn cấp</option>
+    </select>
+    <button onclick="addTask()">Thêm công việc</button>
+  </div>
+
+  <script>
+    const mssv = "231A010923"; 
+    const lastDigit = parseInt(mssv[mssv.length - 1]);
+    const storageKey = "tasks_" + mssv;
+
+    // Load tasks từ LocalStorage
+    window.onload = function() {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const tasks = JSON.parse(saved);
+        tasks.forEach(t => renderTask(t.name, t.priority));
+      }
+    };
+
+    function addTask() {
+      const name = document.getElementById("taskName").value.trim();
+      const priority = document.getElementById("priority").value;
+
+      if (!name) return;
+
+      renderTask(name, priority);
+      saveTask(name, priority);
+      document.getElementById("taskName").value = "";
+    }
+
+    function renderTask(name, priority) {
+      const task = document.createElement("div");
+      task.className = "task";
+      task.textContent = name;
+
+      // Logic chống AI
+      if (name.length > 10) {
+        if (lastDigit % 2 === 0) {
+          task.style.color = "red";
+        } else {
+          task.style.color = "blue";
+        }
+      }
+
+      document.getElementById("q" + priority).appendChild(task);
+    }
+
+    function saveTask(name, priority) {
+      let tasks = localStorage.getItem(storageKey);
+      tasks = tasks ? JSON.parse(tasks) : [];
+      tasks.push({ name, priority });
+      localStorage.setItem(storageKey, JSON.stringify(tasks));
+    }
+  </script>
+   <link rel="javascript" href="main.js">
+</body>
+</html>
